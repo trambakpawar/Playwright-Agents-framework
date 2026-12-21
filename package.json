@@ -1,0 +1,57 @@
+{
+  "name": "playwright-api-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Layered TypeScript API and browser automation framework powered by Playwright",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "playwright test",
+    "test:smoke": "playwright test tests/smoke",
+    "test:regression": "playwright test tests/regression",
+    "test:integration": "playwright test tests/integration",
+    "test:api": "playwright test tests/api",
+    "test:ui": "playwright test --ui",
+    "test:shard:1": "playwright test --shard=1/3",
+    "test:shard:2": "playwright test --shard=2/3",
+    "test:shard:3": "playwright test --shard=3/3",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --ext .js,.mjs,.cjs,.ts .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "allure:generate": "node scripts/generate-report.ts",
+    "allure:open": "allure open allure-report",
+    "clean": "node scripts/clean.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trambak1912/AIPlaywright.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/trambak1912/AIPlaywright/issues"
+  },
+  "homepage": "https://github.com/trambak1912/AIPlaywright#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/mcp": "^0.0.88",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "allure-commandline": "^2.46.2",
+    "allure-playwright": "^3.16.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "winston": "^3.19.0",
+    "zod": "^4.6.7"
+  }
+}

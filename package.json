@@ -8,6 +8,7 @@
     "build": "tsc",
     "test": "playwright test",
     "test:smoke": "playwright test tests/smoke",
+    "test:deployment": "playwright test tests/deployment",
     "test:regression": "playwright test tests/regression",
     "test:integration": "playwright test tests/integration",
     "test:api": "playwright test tests/api",

@@ -1,0 +1,49 @@
+name: Smoke After Deployment
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      deployment_url:
+        description: URL of the deployed application to smoke-test
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    env:
+      CI: true
+      RUN_DEPLOYMENT_SMOKE: true
+      BASE_URL: ${{ github.event.deployment_status.environment_url || inputs.deployment_url }}
+      API_BASE_URL: ${{ vars.API_BASE_URL || github.event.deployment_status.environment_url || inputs.deployment_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Validate deployment URL
+        run: test -n "$BASE_URL"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke-test deployed application
+        run: npm run test:deployment
+      - name: Generate Allure report
+        if: always()
+        run: if [ -d allure-results ]; then npm run allure:generate; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-smoke-artifacts
+          path: |
+            playwright-report/
+            allure-results/
+            allure-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 30

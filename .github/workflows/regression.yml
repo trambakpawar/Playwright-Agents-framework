@@ -4,24 +4,29 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   tests:
-    name: Regression shard ${{ matrix.shard }}
+    name: Regression ${{ matrix.browser }} shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
+        browser: [chromium, firefox, webkit]
     env:
       CI: true
-      ALLURE_RESULTS_DIR: allure-results
-      PLAYWRIGHT_REPORT_DIR: playwright-report
-      JUNIT_OUTPUT_FILE: test-results/junit.xml
-      BLOB_REPORT_DIR: blob-report
+      BROWSER: ${{ matrix.browser }}
+      SHARD_ID: ${{ matrix.browser }}-${{ matrix.shard }}
+      ALLURE_RESULTS_DIR: allure-results-${{ matrix.browser }}-${{ matrix.shard }}
+      PLAYWRIGHT_REPORT_DIR: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
+      PLAYWRIGHT_OUTPUT_DIR: test-results-${{ matrix.browser }}-${{ matrix.shard }}
+      JUNIT_OUTPUT_FILE: test-results-${{ matrix.browser }}-${{ matrix.shard }}/junit.xml
+      BLOB_REPORT_DIR: blob-report-${{ matrix.browser }}-${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,34 +34,34 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run regression shard
         run: npm test -- --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: blob-report-${{ matrix.shard }}
-          path: blob-report/
+          name: blob-report-${{ matrix.browser }}-${{ matrix.shard }}
+          path: blob-report-${{ matrix.browser }}-${{ matrix.shard }}/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: allure-results-${{ matrix.shard }}
-          path: allure-results/
+          name: allure-results-${{ matrix.browser }}-${{ matrix.shard }}
+          path: allure-results-${{ matrix.browser }}-${{ matrix.shard }}/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-results-${{ matrix.shard }}
-          path: test-results/
+          name: test-results-${{ matrix.browser }}-${{ matrix.shard }}
+          path: test-results-${{ matrix.browser }}-${{ matrix.shard }}/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 30
 
   reports:
     name: Merge reports
-    if: needs.tests.result == 'success'
+    if: always() && needs.tests.result != 'cancelled'
     needs: tests
     runs-on: ubuntu-latest
     steps:
@@ -85,12 +90,16 @@ jobs:
       - name: Build Allure report
         run: npm run allure:generate
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: merged-playwright-report
           path: playwright-report/
+          if-no-files-found: ignore
           retention-days: 30
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: merged-allure-report
           path: allure-report/
+          if-no-files-found: ignore
           retention-days: 30

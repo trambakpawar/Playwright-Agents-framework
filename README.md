@@ -26,7 +26,7 @@ examples; configure a real test environment before testing your application.
 14. [Debugging](#14-debugging)
 15. [Retry strategy](#15-retry-strategy)
 16. [CI/CD](#16-cicd)
-17. [Docker](#17-docker)
+17. [Git workflow: from clone to push](#17-git-workflow-from-clone-to-push)
 18. [Distributed execution](#18-distributed-execution)
 19. [AI automation](#19-ai-automation)
 20. [Troubleshooting](#20-troubleshooting)
@@ -440,29 +440,72 @@ The [Jenkinsfile](Jenkinsfile) runs a nightly matrix and archives reports. Jenki
 NodeJS tool named `Node 22` and the Allure Jenkins plugin/command-line setup. Configure a
 multibranch pipeline or equivalent if Jenkins should validate pull requests.
 
-## 17. Docker
+## 17. Git workflow: from clone to push
 
-Docker execution is not currently configured in this checkout: `docker/Dockerfile` is absent.
-The following commands apply only after a reviewed Dockerfile has been added at that path. Use
-a Microsoft Playwright image matching the installed Playwright version, install dependencies
-from the lockfile, and avoid copying `.env` or other secrets into the image.
+This project uses a simple feature-branch workflow: clone the repository, create a branch, make
+and verify changes, commit them, then push the branch and open a pull request.
 
-```bash
-docker build -f docker/Dockerfile -t playwright-api-framework .
-docker run --rm playwright-api-framework
+```mermaid
+flowchart LR
+    Clone["Clone repository"] --> Branch["Create feature branch"]
+    Branch --> Change["Edit files"]
+    Change --> Check["Run tests and inspect changes"]
+    Check --> Stage["Stage intended files"]
+    Stage --> Commit["Commit"]
+    Commit --> Push["Push branch"]
+    Push --> PR["Open pull request"]
+    PR --> CI["Review CI checks"]
+    CI --> Merge["Merge after approval"]
 ```
 
-Pass test environment settings at runtime without baking secrets into the image:
+### Start from a fresh clone
 
 ```bash
-docker run --rm \
-  -e BASE_URL=https://your-test-app.example \
-  -e API_BASE_URL=https://your-test-api.example \
-  playwright-api-framework
+git clone https://github.com/trambak1912/AIPlaywright.git
+cd AIPlaywright
+git switch -c docs/update-framework-manual
 ```
 
-Use a secret manager or CI secret injection for credentials; do not put them in the Dockerfile
-or image layers.
+Choose a short branch name that describes your work, such as `feature/login-tests` or
+`docs/update-framework-manual`.
+
+### Review and commit changes
+
+After editing files, check the working tree and run the relevant project checks:
+
+```bash
+git status --short
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+```
+
+Stage only the files you intend to include. For the README and supporting documentation:
+
+```bash
+git add README.md docs/
+git diff --cached --check
+git diff --cached
+git commit -m "docs: update framework manual"
+```
+
+Review the staged diff before committing. Avoid `git add .` when the working tree may contain
+unrelated or generated files.
+
+### Push and open a pull request
+
+```bash
+git push -u origin docs/update-framework-manual
+```
+
+The `-u` option sets the upstream branch, so later updates can usually be pushed with `git push`.
+Open a pull request from the pushed branch to `main` on GitHub, review the CI checks and
+feedback, then merge after approval.
+
+If you are working in an existing clone, first run `git status --short` and create a branch
+with `git switch -c <branch-name>` before staging. Do not initialize a second Git repository
+inside this project.
 
 ## 18. Distributed execution
 

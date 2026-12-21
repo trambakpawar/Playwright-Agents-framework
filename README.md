@@ -49,18 +49,72 @@ The test layer depends on fixtures. Fixtures provide page objects or API clients
 page, browser, and request abstractions from Playwright. Configuration and data schemas are
 shared across these layers.
 
-```text
-tests
-  └── fixtures
-       ├── pages ──> reusable components ──> Playwright browser
-       └── API client ──> services ────────> Playwright API request
+### Test execution flow
 
-core: browser lifecycle, logger, errors, utilities
-data: schemas, Faker builders and factories
-config: dotenv loading and Zod validation
-infrastructure: GitHub Actions, Jenkins, reports
-AI: Playwright MCP servers and planner/generator/healer agents
+```mermaid
+flowchart TD
+    Test["Test case"] --> Runner["Playwright Test runner"]
+    Config["dotenv environment + Zod validation"] --> Runner
+    Runner --> Fixture{"Fixture"}
+    Fixture -->|Browser test| PageFactory["Page factory"]
+    PageFactory --> POM["Page objects + reusable components"]
+    POM --> Browser["Playwright browser / page"]
+    Browser --> WebApp["Web application"]
+    Fixture -->|API test| ApiFixture["API fixture"]
+    ApiFixture --> Client["API client + service"]
+    Client --> Request["Playwright API request"]
+    Request --> Api["Application API"]
+    WebApp --> Assertions["Assertions and test result"]
+    Api --> Assertions
+    Assertions --> Runner
+    Runner --> Reports["HTML, Allure, JUnit, traces, screenshots"]
 ```
+
+### Framework component diagram
+
+```mermaid
+flowchart TB
+    subgraph Tests["Test layer"]
+        BrowserTests["Smoke / regression / integration tests"]
+        ApiTests["API tests"]
+    end
+
+    subgraph Injection["Fixture layer"]
+        BaseFixture["Base fixture: page objects + logger"]
+        ApiFixture["API fixture: request lifecycle"]
+    end
+
+    subgraph Application["Application interaction layer"]
+        Pages["POM pages"]
+        Components["Reusable UI components"]
+        ApiClient["API clients"]
+        Services["API services"]
+    end
+
+    subgraph Shared["Shared framework"]
+        Config["dotenv + Zod configuration"]
+        Data["Faker + factories + builders + schemas"]
+        Core["Browser factory / manager + Winston logger + utilities"]
+        Strategies["Authentication and retry strategies"]
+    end
+
+    BrowserTests --> BaseFixture
+    ApiTests --> ApiFixture
+    BaseFixture --> Pages
+    Pages --> Components
+    ApiFixture --> ApiClient
+    ApiClient --> Services
+    Pages --> Core
+    BaseFixture --> Data
+    ApiTests --> Data
+    Pages --> Strategies
+    BaseFixture --> Config
+    ApiFixture --> Config
+```
+
+GitHub Actions and Jenkins start the runner; Playwright workers and shards distribute tests.
+The Playwright MCP servers and planner, generator, and healer agents support test exploration
+and authoring. They assist development but are not part of a test's runtime dependency chain.
 
 ```text
 config/                  Environment schema and dev/QA/staging/production defaults
